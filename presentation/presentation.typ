@@ -391,7 +391,11 @@ run.bat
 
 # только оценка
 ./run.sh eval
-run.bat eval",
+run.bat eval
+
+# обучение: check/setup train deps
+./run.sh train
+run.bat train",
         lang: "bash",
         block: true,
       )

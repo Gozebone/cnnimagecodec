@@ -5,7 +5,8 @@
 #   ./run.sh all          # same
 #   ./run.sh eval         # final evaluation only
 #   ./run.sh baseline     # original baseline codec demo
-#   ./run.sh setup        # create .venv and install requirements
+#   ./run.sh setup        # install inference requirements
+#   ./run.sh train        # check/install training requirements (PyTorch)
 #   ./run.sh check        # check dependencies
 #
 # Presentation is not rendered by these scripts; use the committed PDF.
@@ -14,7 +15,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 MODE="${1:-all}"
 
-usage() { sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//'; }
 
 find_python() {
   if [ -x ".venv/bin/python" ]; then echo ".venv/bin/python"
@@ -24,17 +25,37 @@ find_python() {
 }
 
 deps_ok() { "$1" -c "import tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >/dev/null 2>&1; }
+deps_train_ok() { "$1" -c "import torch, tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >/dev/null 2>&1; }
 
-install_deps() {
-  local py="$1"
+ensure_venv() {
   if [ ! -x ".venv/bin/python" ]; then
     echo "Creating Python virtual environment in .venv ..." >&2
-    "$py" -m venv .venv
+    "$1" -m venv .venv
   fi
-  echo "Installing requirements ..." >&2
-  .venv/bin/python -m pip install --upgrade pip >&2
-  .venv/bin/python -m pip install -r requirements.txt >&2
   PY=".venv/bin/python"
+}
+
+ensure_pip() {
+  if ! "$1" -m pip --version >/dev/null 2>&1; then
+    echo "Installing pip into .venv ..." >&2
+    "$1" -m ensurepip --upgrade >&2
+  fi
+}
+
+install_deps() {
+  ensure_venv "$1"
+  ensure_pip "$PY"
+  echo "Installing inference requirements ..." >&2
+  "$PY" -m pip install --upgrade pip >&2
+  "$PY" -m pip install -r requirements.txt >&2
+}
+
+install_train_deps() {
+  ensure_venv "$1"
+  ensure_pip "$PY"
+  echo "Installing training requirements (includes PyTorch) ..." >&2
+  "$PY" -m pip install --upgrade pip >&2
+  "$PY" -m pip install -r requirements-train.txt >&2
 }
 
 if [ "$MODE" = "-h" ] || [ "$MODE" = "--help" ] || [ "$MODE" = "help" ]; then usage; exit 0; fi
@@ -44,17 +65,40 @@ PY="$(find_python)"
 
 if [ "$MODE" = "setup" ]; then
   install_deps "$PY"
-  echo "Setup complete."
+  echo "Inference setup complete."
+  exit 0
+fi
+
+if [ "$MODE" = "train" ]; then
+  ensure_venv "$PY"
+  if ! deps_train_ok "$PY"; then
+    install_train_deps "$PY"
+  fi
+  echo "Training environment: $PY"
+  "$PY" -c "import torch; print('torch', torch.__version__, '| cuda available:', torch.cuda.is_available())"
+  cat <<'MSG'
+Training requirements are installed.
+
+Next steps:
+  .venv/bin/python experiments/convert_keras_weights.py
+  .venv/bin/python experiments/finetune_l1.py --b 1 --epochs 40
+  .venv/bin/python experiments/finetune_l1.py --b 2 --epochs 40
+  .venv/bin/python experiments/finetune_l1.py --b 3 --epochs 40
+  .venv/bin/python experiments/finetune_l1.py --b 4 --epochs 40
+  .venv/bin/python experiments/export_final_weights.py
+  .venv/bin/python experiments/import_final_keras.py
+MSG
   exit 0
 fi
 
 if [ "$MODE" = "check" ]; then
   echo "Python: $PY"; "$PY" --version
-  if deps_ok "$PY"; then echo "Dependencies: OK"; else echo "Dependencies: MISSING (run ./run.sh setup)"; exit 1; fi
+  if deps_ok "$PY"; then echo "Inference dependencies: OK"; else echo "Inference dependencies: MISSING (run ./run.sh setup)"; fi
+  if deps_train_ok "$PY"; then echo "Training dependencies: OK"; else echo "Training dependencies: MISSING (run ./run.sh train)"; fi
   exit 0
 fi
 
-# all/eval/baseline: make sure dependencies exist, then run.
+# all/eval/baseline: make sure inference dependencies exist, then run.
 if ! deps_ok "$PY"; then
   echo "Dependencies are missing."
   install_deps "$PY"

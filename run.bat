@@ -6,7 +6,8 @@ rem   run.bat                 - setup (if needed) + final evaluation (default)
 rem   run.bat all             - same
 rem   run.bat eval            - final evaluation only
 rem   run.bat baseline        - original baseline codec demo
-rem   run.bat setup           - create .venv and install requirements
+rem   run.bat setup           - install inference requirements
+rem   run.bat train           - check/install training requirements (PyTorch)
 rem   run.bat check           - check dependencies
 rem
 rem   Presentation is not rendered by these scripts; use the committed PDF.
@@ -28,20 +29,48 @@ if errorlevel 1 (
 if /I "%MODE%"=="check" (
     %PY% --version
     %PY% -c "import tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >nul 2>nul
-    if errorlevel 1 ( echo Dependencies: MISSING ^(run run.bat setup^) ) else ( echo Dependencies: OK )
+    if errorlevel 1 ( echo Inference dependencies: MISSING ^(run run.bat setup^) ) else ( echo Inference dependencies: OK )
+    %PY% -c "import torch, tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >nul 2>nul
+    if errorlevel 1 ( echo Training dependencies: MISSING ^(run run.bat train^) ) else ( echo Training dependencies: OK )
+    goto end
+)
+
+if /I "%MODE%"=="train" (
+    if not exist ".venv\Scripts\python.exe" %PY% -m venv .venv
+    set "PY=.venv\Scripts\python.exe"
+    ".venv\Scripts\python.exe" -c "import torch, tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >nul 2>nul
+    if errorlevel 1 (
+        echo Installing training requirements ^(includes PyTorch^) ...
+        ".venv\Scripts\python.exe" -m pip --version >nul 2>nul
+        if errorlevel 1 ".venv\Scripts\python.exe" -m ensurepip --upgrade
+        ".venv\Scripts\python.exe" -m pip install --upgrade pip
+        ".venv\Scripts\python.exe" -m pip install -r requirements-train.txt
+    )
+    ".venv\Scripts\python.exe" -c "import torch; print('torch', torch.__version__, '| cuda available:', torch.cuda.is_available())"
+    echo.
+    echo Training requirements are installed. Next steps:
+    echo   .venv\Scripts\python.exe experiments\convert_keras_weights.py
+    echo   .venv\Scripts\python.exe experiments\finetune_l1.py --b 1 --epochs 40
+    echo   .venv\Scripts\python.exe experiments\finetune_l1.py --b 2 --epochs 40
+    echo   .venv\Scripts\python.exe experiments\finetune_l1.py --b 3 --epochs 40
+    echo   .venv\Scripts\python.exe experiments\finetune_l1.py --b 4 --epochs 40
+    echo   .venv\Scripts\python.exe experiments\export_final_weights.py
+    echo   .venv\Scripts\python.exe experiments\import_final_keras.py
     goto end
 )
 
 %PY% -c "import tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >nul 2>nul
 if errorlevel 1 (
-    echo Installing requirements ...
+    echo Installing inference requirements ...
     if not exist ".venv\Scripts\python.exe" %PY% -m venv .venv
     set "PY=.venv\Scripts\python.exe"
+    ".venv\Scripts\python.exe" -m pip --version >nul 2>nul
+    if errorlevel 1 ".venv\Scripts\python.exe" -m ensurepip --upgrade
     ".venv\Scripts\python.exe" -m pip install --upgrade pip
     ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 )
 
-if /I "%MODE%"=="setup" ( echo Setup complete. & goto end )
+if /I "%MODE%"=="setup" ( echo Inference setup complete. & goto end )
 if /I "%MODE%"=="eval"     ( %PY% evaluate_final.py & goto end )
 if /I "%MODE%"=="all"      ( %PY% evaluate_final.py & goto end )
 if /I "%MODE%"=="codec"    ( %PY% evaluate_final.py & goto end )
@@ -49,7 +78,7 @@ if /I "%MODE%"=="final"    ( %PY% evaluate_final.py & goto end )
 if /I "%MODE%"=="baseline" ( %PY% CNNImageCodec.py & goto end )
 echo Unknown mode: %MODE%
 :usage
-echo Usage: run.bat [all^|eval^|baseline^|setup^|check]
+echo Usage: run.bat [all^|eval^|baseline^|setup^|train^|check]
 :end
 if "%~1"=="" pause
 endlocal
