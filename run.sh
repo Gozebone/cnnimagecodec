@@ -64,13 +64,6 @@ install_deps() {
   "$PY" -m pip install -r requirements.txt >&2
 }
 
-install_train_deps() {
-  ensure_venv "$1"
-  ensure_pip "$PY"
-  echo "Installing training requirements (includes PyTorch) ..." >&2
-  "$PY" -m pip install --upgrade pip >&2
-  "$PY" -m pip install -r requirements-train.txt >&2
-}
 
 if [ "$MODE" = "-h" ] || [ "$MODE" = "--help" ] || [ "$MODE" = "help" ]; then usage; exit 0; fi
 
@@ -100,8 +93,11 @@ fi
 
 if [ "$MODE" = "train-setup" ] || [ "$MODE" = "train" ]; then
   ensure_venv "$PY"
+  ensure_pip "$PY"
+  "$PY" experiments/install_torch.py || \
+    echo "Warning: automatic PyTorch install failed; trying requirements-train.txt." >&2
   if ! deps_train_ok "$PY"; then
-    install_train_deps "$PY"
+    "$PY" -m pip install -r requirements-train.txt
   fi
   echo "Training environment: $PY"
   "$PY" -c "import torch; print('torch', torch.__version__, '| cuda available:', torch.cuda.is_available())"

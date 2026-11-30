@@ -92,9 +92,11 @@ goto usage
 :train_block
 if not exist ".venv\Scripts\python.exe" %PY% -m venv .venv
 set "PY=.venv\Scripts\python.exe"
+".venv\Scripts\python.exe" experiments\install_torch.py
+if errorlevel 1 echo Warning: automatic PyTorch install failed; trying requirements-train.txt.
 ".venv\Scripts\python.exe" -c "import torch, tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >nul 2>nul
 if errorlevel 1 (
-    echo Installing training requirements ^(includes PyTorch^) ...
+    echo Installing training requirements ...
     ".venv\Scripts\python.exe" -m pip --version >nul 2>nul
     if errorlevel 1 ".venv\Scripts\python.exe" -m ensurepip --upgrade
     ".venv\Scripts\python.exe" -m pip install --upgrade pip

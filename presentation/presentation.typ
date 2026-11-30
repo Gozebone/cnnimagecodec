@@ -385,16 +385,12 @@
       #raw(
         "# Linux / macOS
 ./run.sh
+./run.sh eval
+./run.sh train
 
 # Windows
 run.bat
-
-# только оценка
-./run.sh eval
 run.bat eval
-
-# обучение (setup + train)
-./run.sh train
 run.bat train",
         lang: "bash",
         block: true,
@@ -404,16 +400,13 @@ run.bat train",
     #v(2mm)
     #text(size: 10pt)[
       `run.sh` / `run.bat` создают `.venv`, ставят зависимости и запускают
-      `evaluate_final.py`; результаты пишутся в `results/`. Режим `train`
-      дообучает модели и экспортирует их в Keras. Если доступен только
-      Python 3.10, при наличии `uv` скрипты скачают Python 3.11;
-      если `uv` нет — продолжат с 3.10.
+      `evaluate_final.py`; `train` дообучает модели и сам выбирает CUDA/CPU
+      сборку PyTorch. Python 3.10 → 3.11 через `uv`, иначе остаётся 3.10.
     ]
 
     #v(3mm)
     #text(size: 9pt, fill: muted)[
-      Готовый PDF: `presentation/presentation.pdf` \
-      Исходник: `presentation/presentation.typ`
+      PDF: `presentation/presentation.pdf`
     ]
   ])
 ]
