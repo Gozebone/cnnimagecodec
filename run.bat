@@ -110,16 +110,20 @@ if /I "%MODE%"=="train-setup" (
 echo Running training pipeline ...
 ".venv\Scripts\python.exe" experiments\convert_keras_weights.py
 if errorlevel 1 goto train_failed
+if not exist "models\torch_weights_b1.npz" ( echo Conversion failed: models\torch_weights_b1.npz is missing. & goto train_failed )
 for %%b in (1 2 3 4) do (
     echo --- L1 fine-tuning b=%%b ---
     ".venv\Scripts\python.exe" experiments\finetune_l1.py --b %%b --epochs 40
     if errorlevel 1 goto train_failed
+    if not exist "models\l1_b%%b.pt" ( echo Training failed: models\l1_b%%b.pt is missing. & goto train_failed )
 )
 echo --- export to Keras ---
 ".venv\Scripts\python.exe" experiments\export_final_weights.py
 if errorlevel 1 goto train_failed
+if not exist "models\final_export_b1.npz" ( echo Export failed: models\final_export_b1.npz is missing. & goto train_failed )
 ".venv\Scripts\python.exe" experiments\import_final_keras.py
 if errorlevel 1 goto train_failed
+if not exist "models\encoder_l1_1_1.h5" ( echo Keras import failed: models\encoder_l1_1_1.h5 is missing. & goto train_failed )
 echo Training finished. Run run.bat eval to regenerate results.
 goto end
 :train_failed

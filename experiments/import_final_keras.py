@@ -49,7 +49,10 @@ def set_enc_dec(enc, dec, d):
 def main():
     _, test = load_images(os.path.join(ROOT, 'test'), 20)
     for b in [1, 2, 3, 4]:
-        d = np.load(os.path.join(ROOT, f'models/final_export_b{b}.npz'))
+        export_path = os.path.join(ROOT, f'models/final_export_b{b}.npz')
+        if not os.path.exists(export_path):
+            raise FileNotFoundError('Missing %s; run experiments/export_final_weights.py first' % export_path)
+        d = np.load(export_path)
         enc, dec, _ = build_ae(b)
         set_enc_dec(enc, dec, d)
         enc.save(os.path.join(ROOT, f'models/encoder_l1_1_{b}.h5'))

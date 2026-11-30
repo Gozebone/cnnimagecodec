@@ -13,7 +13,10 @@ CONV_DEC = ['conv1', 'conv2', 'conv3', 'out']
 BN_DEC = ['bn1', 'bn2', 'bn3']
 
 for b in [1, 2, 3, 4]:
-    ck = torch.load(os.path.join(ROOT, f'models/l1_b{b}.pt'), map_location='cpu')
+    l1_path = os.path.join(ROOT, f'models/l1_b{b}.pt')
+    if not os.path.exists(l1_path):
+        raise FileNotFoundError('Missing %s; run experiments/finetune_l1.py --b %d first' % (l1_path, b))
+    ck = torch.load(l1_path, map_location='cpu')
     out = {}
     for prefix, sd, convs, bns in [('enc', ck['enc'], CONV_ENC, BN_ENC),
                                    ('dec', ck['dec'], CONV_DEC, BN_DEC)]:

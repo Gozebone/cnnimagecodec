@@ -107,13 +107,17 @@ if [ "$MODE" = "train-setup" ] || [ "$MODE" = "train" ]; then
   fi
   echo "Running training pipeline ..."
   "$PY" experiments/convert_keras_weights.py
+  [ -f models/torch_weights_b1.npz ] || { echo "Conversion failed: models/torch_weights_b1.npz is missing." >&2; exit 1; }
   for b in 1 2 3 4; do
     echo "--- L1 fine-tuning b=$b ---"
     "$PY" experiments/finetune_l1.py --b "$b" --epochs 40
+    [ -f "models/l1_b$b.pt" ] || { echo "Training failed: models/l1_b$b.pt is missing." >&2; exit 1; }
   done
   echo "--- export to Keras ---"
   "$PY" experiments/export_final_weights.py
+  [ -f models/final_export_b1.npz ] || { echo "Export failed: models/final_export_b1.npz is missing." >&2; exit 1; }
   "$PY" experiments/import_final_keras.py
+  [ -f models/encoder_l1_1_1.h5 ] || { echo "Keras import failed: models/encoder_l1_1_1.h5 is missing." >&2; exit 1; }
   echo "Training finished. Run ./run.sh eval to regenerate results."
   exit 0
 fi
