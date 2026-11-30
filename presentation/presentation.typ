@@ -377,13 +377,21 @@
     - `results/` — готовые графики и таблицы.
 
     #v(2mm)
-    #text(size: 9pt, fill: muted)[Полный отчёт — в `README.md`.]
+    #text(size: 9pt, fill: muted)[Исходный код и модели — в репозитории.]
   ], [
     *Запуск*
 
     #block(fill: soft, inset: 7pt, radius: 3pt, width: 100%)[
       #raw(
-        "python3.11 -m venv .venv\nsource .venv/bin/activate\npip install -r requirements.txt\n\npython evaluate_final.py",
+        "# Linux / macOS
+./run.sh
+
+# Windows
+run.bat
+
+# только оценка
+./run.sh eval
+run.bat eval",
         lang: "bash",
         block: true,
       )
@@ -391,8 +399,8 @@
 
     #v(2mm)
     #text(size: 10pt)[
-      `evaluate_final.py` использует готовые Keras-модели
-      и оригинальный адаптивный кодер.
+      `run.sh` / `run.bat` создают `.venv`, ставят `requirements.txt`
+      и запускают `evaluate_final.py`; результаты пишутся в `results/`.
     ]
 
     #v(3mm)
