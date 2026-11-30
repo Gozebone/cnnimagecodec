@@ -1,5 +1,5 @@
 """Allowed-loss pilot: L1/Charbonnier fine-tuning, continuous noise, no augmentation."""
-import argparse, json, os, sys
+import argparse, json, os, subprocess, sys
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -24,12 +24,10 @@ def main():
     _, xte = load_images(os.path.join(ROOT, 'test'), 20)
     xtr, xval = xtr_all[:-20], xtr_all[-20:]
     xtr_t = to_tensor(xtr).to(device); xval_t = to_tensor(xval).to(device)
-    weights = os.path.join(ROOT, f'models/torch_weights_b{args.b}.npz')
-    if not os.path.exists(weights):
-        print('Missing %s; converting baseline Keras weights ...' % weights)
-        subprocess.run([sys.executable, os.path.join(ROOT, 'experiments/convert_keras_weights.py')], check=True)
-    if not os.path.exists(weights):
-        raise FileNotFoundError('Conversion did not create ' + weights)
+    weights_path = os.path.join(ROOT, f'models/torch_weights_b{args.b}.npz')
+    if not os.path.exists(weights_path):
+        print('models/torch_weights_b%d.npz not found; converting Keras weights ...' % args.b)
+        subprocess.run([sys.executable, os.path.join(ROOT, 'experiments', 'convert_keras_weights.py')], check=True)
     enc, dec = load_enc_dec(args.b, device)
     bpp0, ssim0, _ = evaluate(enc, dec, xte, args.b, device)
     print('before: bpp=%.4f SSIM=%.4f' % (bpp0.mean(), ssim0.mean()))
