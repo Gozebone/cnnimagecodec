@@ -22,7 +22,7 @@ class ArithmeticCoderBase(object):
     # Constructs an arithmetic coder, which initializes the code range.
     def __init__(self, numbits):
         self.low = np.int64(0)
-        self.range = np.int64(TOP)
+        self.range = np.int64(MASK32)
 
 # Encodes symbols and writes to an arithmetic-coded bit stream.
 class ArithmeticEncoder(ArithmeticCoderBase):
@@ -49,11 +49,11 @@ class ArithmeticEncoder(ArithmeticCoderBase):
         cumfreqsymbol= update_cum_freq2(freqs, symbol)
         #print('symbol=%i, cumfreqsymbol=%i, total=%i' % (symbol, cumfreqsymbol, total))
         self.range = self.range // total
-        self.low = self.low + cumfreqsymbol * self.range
-        self.range = self.range * freqs[symbol]
+        self.low = (self.low + cumfreqsymbol * self.range) & MASK32
+        self.range = (self.range * freqs[symbol]) & MASK32
 
         while True:
-            if (self.low ^ (self.low + self.range)) < TOP:
+            if (self.low ^ ((self.low + self.range) & MASK32)) < TOP:
                 self._write_byte((self.low >> 24) & 0xFF)
                 self.range = (self.range << 8) & MASK32
                 self.low = (self.low << 8) & MASK32
@@ -87,10 +87,10 @@ class ArithmeticDecoder(ArithmeticCoderBase):
     def updatedec(self, freqs,cumfreqs, symbol,alphabet_size):
         total = cumfreqs[alphabet_size] 
         self.range = self.range // total
-        self.low = self.low +  cumfreqs[symbol] * self.range
-        self.range = self.range * freqs[symbol]
+        self.low = (self.low + cumfreqs[symbol] * self.range) & MASK32
+        self.range = (self.range * freqs[symbol]) & MASK32
         while True:
-            if (self.low ^ (self.low + self.range)) < TOP:
+            if (self.low ^ ((self.low + self.range) & MASK32)) < TOP:
                 streambyte = self.input.read(1)
                 self.code = ((self.code << 8) | streambyte[0]) & MASK32
                 self.range = (self.range << 8) & MASK32

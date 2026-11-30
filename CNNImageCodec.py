@@ -311,6 +311,7 @@ def JPEGRDSingleImage(X,TargetBPP,i):
     return realQ, realbpp, realpsnr
 
 def NeuralCompressor(enc,dec,btest):
+    os.makedirs('./bin', exist_ok=True)
     #Run the model for first NumImagesToCompress images from the test set
     encoded_layers = enc.predict(xtest, batch_size=NumImagesToCompress)
     max_encoded_layers = numpy.zeros(NumImagesToCompress, numpy.float16, 'C')
@@ -349,6 +350,8 @@ def NeuralCompressor(enc,dec,btest):
 
 # Main function
 if __name__ == '__main__':
+    os.makedirs('./bin', exist_ok=True)
+    os.makedirs('./jpg', exist_ok=True)
     #Load test images
     xtest = LoadImagesFromFolder(testfolder)
     xtest = xtest / 255
@@ -469,4 +472,9 @@ if __name__ == '__main__':
                 plt.subplot(3, NumImagesToShow, 2*NumImagesToShow + i + 1).text(-50, 64, 'JPEG')
             plt.imshow(JPEGimage, interpolation='nearest')
             plt.axis(False)
-        plt.show()
+        os.makedirs('results', exist_ok=True)
+        plt.savefig('./results/visual_comparison.png', dpi=200, bbox_inches='tight')
+        print('Saved visual comparison to ./results/visual_comparison.png')
+        # Set SHOW_PLOTS=1 to open interactive windows.
+        if os.environ.get('SHOW_PLOTS', '0') == '1':
+            plt.show()

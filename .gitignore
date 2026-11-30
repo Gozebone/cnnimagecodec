@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+bin/
+jpg/
+test.jpeg
+rd-performance.png
+experiments/*.npy
+experiments/*.json
+models/*.pt
+models/torch_weights_*.npz
+models/final_export_*.npz
+models/refiner_1_*.h5
+experiments/train_refiner.py
