@@ -2,27 +2,20 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 
-rem   run.bat                 - final evaluation
-rem   run.bat eval            - same
+rem   run.bat                 - setup (if needed) + final evaluation (default)
+rem   run.bat all             - same
+rem   run.bat eval            - final evaluation only
 rem   run.bat baseline        - original baseline codec demo
-rem   run.bat presentation    - compile the Typst presentation
-rem   run.bat all             - evaluation + presentation
 rem   run.bat setup           - create .venv and install requirements
 rem   run.bat check           - check dependencies
+rem
+rem   Presentation is not rendered by these scripts; use the committed PDF.
 
 set "MODE=%~1"
-if "%MODE%"=="" set "MODE=eval"
+if "%MODE%"=="" set "MODE=all"
 if /I "%MODE%"=="-h" goto usage
 if /I "%MODE%"=="--help" goto usage
 if /I "%MODE%"=="help" goto usage
-
-if /I "%MODE%"=="presentation" (
-    where typst >nul 2>nul
-    if errorlevel 1 ( echo typst not found; goto end )
-    typst compile --root . presentation\presentation.typ presentation\presentation.pdf
-    echo Wrote presentation\presentation.pdf
-    goto end
-)
 
 set "PY=python"
 if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
@@ -49,22 +42,14 @@ if errorlevel 1 (
 )
 
 if /I "%MODE%"=="setup" ( echo Setup complete. & goto end )
-if /I "%MODE%"=="eval"   ( %PY% evaluate_final.py & goto end )
-if /I "%MODE%"=="codec"  ( %PY% evaluate_final.py & goto end )
-if /I "%MODE%"=="final"  ( %PY% evaluate_final.py & goto end )
+if /I "%MODE%"=="eval"     ( %PY% evaluate_final.py & goto end )
+if /I "%MODE%"=="all"      ( %PY% evaluate_final.py & goto end )
+if /I "%MODE%"=="codec"    ( %PY% evaluate_final.py & goto end )
+if /I "%MODE%"=="final"    ( %PY% evaluate_final.py & goto end )
 if /I "%MODE%"=="baseline" ( %PY% CNNImageCodec.py & goto end )
-if /I "%MODE%"=="all" (
-    %PY% evaluate_final.py
-    where typst >nul 2>nul
-    if not errorlevel 1 (
-        typst compile --root . presentation\presentation.typ presentation\presentation.pdf
-        echo Wrote presentation\presentation.pdf
-    )
-    goto end
-)
 echo Unknown mode: %MODE%
 :usage
-echo Usage: run.bat [eval^|baseline^|presentation^|all^|setup^|check]
+echo Usage: run.bat [all^|eval^|baseline^|setup^|check]
 :end
 if "%~1"=="" pause
 endlocal

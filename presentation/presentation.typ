@@ -43,9 +43,9 @@
   #v(6mm)
   #grid(columns: (1fr, 1fr), [
     #text(size: 12pt)[
-      *Студент:* [ФИО] \
-      *Группа:* [номер группы] \
-      *Дисциплина:* Теория информации
+      *Студент:* Васильев Николай Вячеславович \
+      *Группа:* M4145 \
+      *Дисциплина:* Нейронные сети в задачах теории информации
     ]
   ], [
     #text(size: 12pt)[
@@ -383,7 +383,7 @@
 
     #block(fill: soft, inset: 7pt, radius: 3pt, width: 100%)[
       #raw(
-        "python3.11 -m venv .venv\nsource .venv/bin/activate\npip install -r requirements.txt\n\npython evaluate_final.py\n\n./run.sh presentation",
+        "python3.11 -m venv .venv\nsource .venv/bin/activate\npip install -r requirements.txt\n\npython evaluate_final.py",
         lang: "bash",
         block: true,
       )
@@ -397,7 +397,7 @@
 
     #v(3mm)
     #text(size: 9pt, fill: muted)[
-      Презентация: `presentation/presentation.pdf` \
+      Готовый PDF: `presentation/presentation.pdf` \
       Исходник: `presentation/presentation.typ`
     ]
   ])
