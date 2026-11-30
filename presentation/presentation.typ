@@ -366,7 +366,7 @@
   #grid(columns: (1fr, 1fr), column-gutter: 9mm, [
     *Ссылка*
 
-    #text(size: 11pt)[`https://github.com/<user>/cnnimagecodec`]
+    #text(size: 11pt)[`https://github.com/Gozebone/cnnimagecodec`]
 
     #v(3mm)
     *Файлы*
