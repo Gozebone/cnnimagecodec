@@ -71,11 +71,20 @@ def main():
     outpath = os.path.join(ROOT, f'models/l1_b{args.b}.pt')
     torch.save(dict(enc=enc.state_dict(), dec=dec.state_dict(), b=args.b, val_mse=best, epoch=best_epoch), outpath)
     bpp, ssims, rec = evaluate(enc, dec, xte, args.b, device)
-    base = json.load(open(os.path.join(ROOT, 'results/results.json')))
     i = args.b - 1
-    print('AFTER: bpp=%.4f SSIM=%.4f | baseline bpp=%.4f SSIM=%.4f | dSSIM=%+.4f'
-          % (bpp.mean(), ssims.mean(), base['summary']['bpp_baseline'][i], base['summary']['ssim'][i],
-             ssims.mean() - base['summary']['ssim'][i]))
+    base_path = os.path.join(ROOT, 'results/results_final.json')
+    base_bpp = base_ssim = None
+    if os.path.exists(base_path):
+        base = json.load(open(base_path))
+        summary = base.get('summary', {})
+        base_bpp = summary.get('bpp_baseline', [None] * 4)[i]
+        base_ssim = summary.get('ssim_baseline', [None] * 4)[i]
+    if base_bpp is not None:
+        print('AFTER: bpp=%.4f SSIM=%.4f | baseline bpp=%.4f SSIM=%.4f | dSSIM=%+.4f'
+              % (bpp.mean(), ssims.mean(), base_bpp, base_ssim,
+                 ssims.mean() - base_ssim))
+    else:
+        print('AFTER: bpp=%.4f SSIM=%.4f (baseline summary not found)' % (bpp.mean(), ssims.mean()))
     json.dump(dict(b=args.b, bpp=[float(x) for x in bpp], ssim=[float(x) for x in ssims],
                    mean_bpp=float(bpp.mean()), mean_ssim=float(ssims.mean()), epoch=best_epoch),
               open(os.path.join(ROOT, f'experiments/l1_b{args.b}.json'), 'w'), indent=1)
