@@ -393,7 +393,7 @@ run.bat
 ./run.sh eval
 run.bat eval
 
-# обучение: check/setup train deps
+# обучение (setup + train)
 ./run.sh train
 run.bat train",
         lang: "bash",
@@ -403,10 +403,11 @@ run.bat train",
 
     #v(2mm)
     #text(size: 10pt)[
-      `run.sh` / `run.bat` создают `.venv`, ставят `requirements.txt`
-      и запускают `evaluate_final.py`; результаты пишутся в `results/`.
-      Если доступен только Python 3.10, при наличии `uv` скрипты
-      скачают Python 3.11; если `uv` нет — продолжат с 3.10.
+      `run.sh` / `run.bat` создают `.venv`, ставят зависимости и запускают
+      `evaluate_final.py`; результаты пишутся в `results/`. Режим `train`
+      дообучает модели и экспортирует их в Keras. Если доступен только
+      Python 3.10, при наличии `uv` скрипты скачают Python 3.11;
+      если `uv` нет — продолжат с 3.10.
     ]
 
     #v(3mm)

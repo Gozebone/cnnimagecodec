@@ -7,7 +7,8 @@ rem   run.bat all             - same
 rem   run.bat eval            - final evaluation only
 rem   run.bat baseline        - original baseline codec demo
 rem   run.bat setup           - install inference requirements
-rem   run.bat train           - check/install training requirements (PyTorch)
+rem   run.bat train           - setup training deps + run L1 training/export/import
+rem   run.bat train-setup     - only check/install training requirements
 rem   run.bat check           - check dependencies
 rem
 rem   Presentation is not rendered by these scripts; use the committed PDF.
@@ -66,29 +67,8 @@ if errorlevel 1 (
 
 :python_ready
 
-if /I "%MODE%"=="train" (
-    if not exist ".venv\Scripts\python.exe" %PY% -m venv .venv
-    set "PY=.venv\Scripts\python.exe"
-    ".venv\Scripts\python.exe" -c "import torch, tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >nul 2>nul
-    if errorlevel 1 (
-        echo Installing training requirements ^(includes PyTorch^) ...
-        ".venv\Scripts\python.exe" -m pip --version >nul 2>nul
-        if errorlevel 1 ".venv\Scripts\python.exe" -m ensurepip --upgrade
-        ".venv\Scripts\python.exe" -m pip install --upgrade pip
-        ".venv\Scripts\python.exe" -m pip install -r requirements-train.txt
-    )
-    ".venv\Scripts\python.exe" -c "import torch; print('torch', torch.__version__, '| cuda available:', torch.cuda.is_available())"
-    echo.
-    echo Training requirements are installed. Next steps:
-    echo   .venv\Scripts\python.exe experiments\convert_keras_weights.py
-    echo   .venv\Scripts\python.exe experiments\finetune_l1.py --b 1 --epochs 40
-    echo   .venv\Scripts\python.exe experiments\finetune_l1.py --b 2 --epochs 40
-    echo   .venv\Scripts\python.exe experiments\finetune_l1.py --b 3 --epochs 40
-    echo   .venv\Scripts\python.exe experiments\finetune_l1.py --b 4 --epochs 40
-    echo   .venv\Scripts\python.exe experiments\export_final_weights.py
-    echo   .venv\Scripts\python.exe experiments\import_final_keras.py
-    goto end
-)
+if /I "%MODE%"=="train" goto :train_block
+if /I "%MODE%"=="train-setup" goto :train_block
 
 %PY% -c "import tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >nul 2>nul
 if errorlevel 1 (
@@ -108,8 +88,44 @@ if /I "%MODE%"=="codec"    ( %PY% evaluate_final.py & goto end )
 if /I "%MODE%"=="final"    ( %PY% evaluate_final.py & goto end )
 if /I "%MODE%"=="baseline" ( %PY% CNNImageCodec.py & goto end )
 echo Unknown mode: %MODE%
+goto usage
+:train_block
+if not exist ".venv\Scripts\python.exe" %PY% -m venv .venv
+set "PY=.venv\Scripts\python.exe"
+".venv\Scripts\python.exe" -c "import torch, tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >nul 2>nul
+if errorlevel 1 (
+    echo Installing training requirements ^(includes PyTorch^) ...
+    ".venv\Scripts\python.exe" -m pip --version >nul 2>nul
+    if errorlevel 1 ".venv\Scripts\python.exe" -m ensurepip --upgrade
+    ".venv\Scripts\python.exe" -m pip install --upgrade pip
+    ".venv\Scripts\python.exe" -m pip install -r requirements-train.txt
+)
+".venv\Scripts\python.exe" -c "import torch; print('torch', torch.__version__, '| cuda available:', torch.cuda.is_available())"
+if /I "%MODE%"=="train-setup" (
+    echo Training requirements are installed.
+    goto end
+)
+echo Running training pipeline ...
+".venv\Scripts\python.exe" experiments\convert_keras_weights.py
+if errorlevel 1 goto train_failed
+for %%b in (1 2 3 4) do (
+    echo --- L1 fine-tuning b=%%b ---
+    ".venv\Scripts\python.exe" experiments\finetune_l1.py --b %%b --epochs 40
+    if errorlevel 1 goto train_failed
+)
+echo --- export to Keras ---
+".venv\Scripts\python.exe" experiments\export_final_weights.py
+if errorlevel 1 goto train_failed
+".venv\Scripts\python.exe" experiments\import_final_keras.py
+if errorlevel 1 goto train_failed
+echo Training finished. Run run.bat eval to regenerate results.
+goto end
+:train_failed
+echo Training failed.
+goto end
+
 :usage
-echo Usage: run.bat [all^|eval^|baseline^|setup^|train^|check]
+echo Usage: run.bat [all^|eval^|baseline^|setup^|train^|train-setup^|check]
 :end
 if "%~1"=="" pause
 endlocal

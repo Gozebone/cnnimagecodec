@@ -6,7 +6,8 @@
 #   ./run.sh eval         # final evaluation only
 #   ./run.sh baseline     # original baseline codec demo
 #   ./run.sh setup        # install inference requirements
-#   ./run.sh train        # check/install training requirements (PyTorch)
+#   ./run.sh train        # setup training deps + run L1 training/export/import
+#   ./run.sh train-setup  # only check/install training requirements
 #   ./run.sh check        # check dependencies
 #
 # Presentation is not rendered by these scripts; use the committed PDF.
@@ -15,7 +16,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 MODE="${1:-all}"
 
-usage() { sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'; }
 
 python_version() { "$1" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null; }
 version_ok() { "$1" -c 'import sys; raise SystemExit(0 if sys.version_info[:2] >= (3, 11) else 1)' >/dev/null 2>&1; }
@@ -97,25 +98,27 @@ if [ "$MODE" = "setup" ]; then
   exit 0
 fi
 
-if [ "$MODE" = "train" ]; then
+if [ "$MODE" = "train-setup" ] || [ "$MODE" = "train" ]; then
   ensure_venv "$PY"
   if ! deps_train_ok "$PY"; then
     install_train_deps "$PY"
   fi
   echo "Training environment: $PY"
   "$PY" -c "import torch; print('torch', torch.__version__, '| cuda available:', torch.cuda.is_available())"
-  cat <<'MSG'
-Training requirements are installed.
-
-Next steps:
-  .venv/bin/python experiments/convert_keras_weights.py
-  .venv/bin/python experiments/finetune_l1.py --b 1 --epochs 40
-  .venv/bin/python experiments/finetune_l1.py --b 2 --epochs 40
-  .venv/bin/python experiments/finetune_l1.py --b 3 --epochs 40
-  .venv/bin/python experiments/finetune_l1.py --b 4 --epochs 40
-  .venv/bin/python experiments/export_final_weights.py
-  .venv/bin/python experiments/import_final_keras.py
-MSG
+  if [ "$MODE" = "train-setup" ]; then
+    echo "Training requirements are installed."
+    exit 0
+  fi
+  echo "Running training pipeline ..."
+  "$PY" experiments/convert_keras_weights.py
+  for b in 1 2 3 4; do
+    echo "--- L1 fine-tuning b=$b ---"
+    "$PY" experiments/finetune_l1.py --b "$b" --epochs 40
+  done
+  echo "--- export to Keras ---"
+  "$PY" experiments/export_final_weights.py
+  "$PY" experiments/import_final_keras.py
+  echo "Training finished. Run ./run.sh eval to regenerate results."
   exit 0
 fi
 
