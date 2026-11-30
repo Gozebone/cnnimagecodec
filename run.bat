@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 
 rem   run.bat                 - setup (if needed) + final evaluation (default)
@@ -33,6 +33,32 @@ if /I "%MODE%"=="check" (
     %PY% -c "import torch, tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >nul 2>nul
     if errorlevel 1 ( echo Training dependencies: MISSING ^(run run.bat train^) ) else ( echo Training dependencies: OK )
     goto end
+)
+
+rem If only Python 3.10 or older is available, obtain Python 3.11 via uv.
+%PY% -c "import sys; raise SystemExit(0 if sys.version_info[:2] >= (3,11) else 1)" >nul 2>nul
+if errorlevel 1 (
+    where uv >nul 2>nul
+    if errorlevel 1 (
+        echo Python 3.11 is required, but neither python3.11 nor uv was found.
+        echo Install Python 3.11 or uv, then rerun:
+        echo   https://docs.astral.sh/uv/getting-started/installation/
+        goto end
+    )
+    echo Python 3.11 not found; downloading it with uv ...
+    uv python install 3.11
+    set "PY311="
+    for /f "delims=" %%p in ('uv python find --managed-python 3.11') do set "PY311=%%p"
+    if not defined PY311 (
+        echo Could not locate uv-managed Python 3.11.
+        goto end
+    )
+    if exist ".venv" (
+        echo Recreating .venv with Python 3.11 ...
+        rmdir /s /q .venv
+    )
+    "!PY311!" -m venv .venv
+    set "PY=.venv\Scripts\python.exe"
 )
 
 if /I "%MODE%"=="train" (

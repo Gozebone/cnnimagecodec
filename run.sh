@@ -17,17 +17,36 @@ MODE="${1:-all}"
 
 usage() { sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//'; }
 
+python_version() { "$1" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null; }
+version_ok() { "$1" -c 'import sys; raise SystemExit(0 if sys.version_info[:2] >= (3, 11) else 1)' >/dev/null 2>&1; }
+
 find_python() {
-  if [ -x ".venv/bin/python" ]; then echo ".venv/bin/python"
+  if [ -x ".venv/bin/python" ] && version_ok ".venv/bin/python"; then echo ".venv/bin/python"
   elif command -v python3.11 >/dev/null 2>&1; then echo "python3.11"
   elif command -v python3 >/dev/null 2>&1; then echo "python3"
   else echo ""; fi
+}
+
+uv_python311() {
+  if ! command -v uv >/dev/null 2>&1; then
+    echo "Python >= 3.11 is required, but neither python3.11 nor uv was found." >&2
+    echo "Install Python 3.11 or uv, then rerun:" >&2
+    echo "  https://docs.astral.sh/uv/getting-started/installation/" >&2
+    return 1
+  fi
+  echo "Python >= 3.11 not found; downloading Python 3.11 with uv ..." >&2
+  uv python install 3.11 >&2
+  uv python find --managed-python 3.11
 }
 
 deps_ok() { "$1" -c "import tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >/dev/null 2>&1; }
 deps_train_ok() { "$1" -c "import torch, tensorflow, numpy, PIL, skimage, numba, matplotlib, h5py" >/dev/null 2>&1; }
 
 ensure_venv() {
+  if [ -x ".venv/bin/python" ] && ! version_ok ".venv/bin/python"; then
+    echo "Existing .venv uses Python $(python_version '.venv/bin/python'); recreating with Python >= 3.11 ..." >&2
+    rm -rf .venv
+  fi
   if [ ! -x ".venv/bin/python" ]; then
     echo "Creating Python virtual environment in .venv ..." >&2
     "$1" -m venv .venv
@@ -63,6 +82,12 @@ if [ "$MODE" = "-h" ] || [ "$MODE" = "--help" ] || [ "$MODE" = "help" ]; then us
 PY="$(find_python)"
 [ -n "$PY" ] || { echo "Python 3 not found" >&2; exit 1; }
 
+# If only Python 3.10 (or older) is available, try uv-managed Python 3.11.
+# Do not mutate the environment in check mode.
+if [ "$MODE" != "check" ] && ! version_ok "$PY"; then
+  PY="$(uv_python311)" || exit 1
+fi
+
 if [ "$MODE" = "setup" ]; then
   install_deps "$PY"
   echo "Inference setup complete."
@@ -93,6 +118,9 @@ fi
 
 if [ "$MODE" = "check" ]; then
   echo "Python: $PY"; "$PY" --version
+  if ! version_ok "$PY"; then
+    echo "Python >= 3.11 is required. Run ./run.sh setup to install it with uv (if uv is available)."
+  fi
   if deps_ok "$PY"; then echo "Inference dependencies: OK"; else echo "Inference dependencies: MISSING (run ./run.sh setup)"; fi
   if deps_train_ok "$PY"; then echo "Training dependencies: OK"; else echo "Training dependencies: MISSING (run ./run.sh train)"; fi
   exit 0
