@@ -406,7 +406,7 @@ run.bat train",
       `run.sh` / `run.bat` создают `.venv`, ставят `requirements.txt`
       и запускают `evaluate_final.py`; результаты пишутся в `results/`.
       Если доступен только Python 3.10, при наличии `uv` скрипты
-      скачают Python 3.11 автоматически.
+      скачают Python 3.11; если `uv` нет — продолжат с 3.10.
     ]
 
     #v(3mm)

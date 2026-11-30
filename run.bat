@@ -40,18 +40,21 @@ rem If only Python 3.10 or older is available, obtain Python 3.11 via uv.
 if errorlevel 1 (
     where uv >nul 2>nul
     if errorlevel 1 (
-        echo Python 3.11 is required, but neither python3.11 nor uv was found.
-        echo Install Python 3.11 or uv, then rerun:
-        echo   https://docs.astral.sh/uv/getting-started/installation/
-        goto end
+        echo Warning: uv not found; continuing with the current Python.
+        echo Training may fail if PyTorch has no wheel for this Python version.
+        goto :python_ready
     )
     echo Python 3.11 not found; downloading it with uv ...
     uv python install 3.11
+    if errorlevel 1 (
+        echo Warning: uv could not install Python 3.11; continuing with the current Python.
+        goto :python_ready
+    )
     set "PY311="
     for /f "delims=" %%p in ('uv python find --managed-python 3.11') do set "PY311=%%p"
     if not defined PY311 (
-        echo Could not locate uv-managed Python 3.11.
-        goto end
+        echo Warning: could not locate uv-managed Python 3.11; continuing with the current Python.
+        goto :python_ready
     )
     if exist ".venv" (
         echo Recreating .venv with Python 3.11 ...
@@ -60,6 +63,8 @@ if errorlevel 1 (
     "!PY311!" -m venv .venv
     set "PY=.venv\Scripts\python.exe"
 )
+
+:python_ready
 
 if /I "%MODE%"=="train" (
     if not exist ".venv\Scripts\python.exe" %PY% -m venv .venv
