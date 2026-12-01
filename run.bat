@@ -79,6 +79,12 @@ if errorlevel 1 (
     if errorlevel 1 ".venv\Scripts\python.exe" -m ensurepip --upgrade
     ".venv\Scripts\python.exe" -m pip install --upgrade pip
     ".venv\Scripts\python.exe" -m pip install -r requirements.txt
+    if errorlevel 1 (
+        echo.
+        echo Installation failed. If the error mentions long paths, move the project
+        echo to a short ASCII path such as C:\cnnimagecodec, delete .venv, and rerun.
+        goto end
+    )
 )
 
 if /I "%MODE%"=="setup" ( echo Inference setup complete. & goto end )
@@ -101,6 +107,12 @@ if errorlevel 1 (
     if errorlevel 1 ".venv\Scripts\python.exe" -m ensurepip --upgrade
     ".venv\Scripts\python.exe" -m pip install --upgrade pip
     ".venv\Scripts\python.exe" -m pip install -r requirements-train.txt
+    if errorlevel 1 (
+        echo.
+        echo Training requirements installation failed. If the error mentions long paths,
+        echo move the project to a short ASCII path such as C:\cnnimagecodec, delete .venv, and rerun.
+        goto train_failed
+    )
 )
 ".venv\Scripts\python.exe" -c "import torch; print('torch', torch.__version__, '| cuda available:', torch.cuda.is_available())"
 if /I "%MODE%"=="train-setup" (
