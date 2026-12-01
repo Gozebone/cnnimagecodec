@@ -37,7 +37,7 @@ if /I "%MODE%"=="check" (
 )
 
 rem If only Python 3.10 or older is available, obtain Python 3.11 via uv.
-%PY% -c "import sys; raise SystemExit(0 if sys.version_info[:2] >= (3,11) else 1)" >nul 2>nul
+%PY% -c "import sys; raise SystemExit(0 if (3,10) <= sys.version_info[:2] < (3,12) else 1)" >nul 2>nul
 if errorlevel 1 (
     where uv >nul 2>nul
     if errorlevel 1 (
@@ -45,7 +45,7 @@ if errorlevel 1 (
         echo Training may fail if PyTorch has no wheel for this Python version.
         goto :python_ready
     )
-    echo Python 3.11 not found; downloading it with uv ...
+    echo Python 3.10/3.11 not found; downloading 3.11 with uv ...
     uv python install 3.11
     if errorlevel 1 (
         echo Warning: uv could not install Python 3.11; continuing with the current Python.

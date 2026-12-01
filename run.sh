@@ -19,7 +19,7 @@ MODE="${1:-all}"
 usage() { sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'; }
 
 python_version() { "$1" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null; }
-version_ok() { "$1" -c 'import sys; raise SystemExit(0 if sys.version_info[:2] >= (3, 11) else 1)' >/dev/null 2>&1; }
+version_ok() { "$1" -c 'import sys; raise SystemExit(0 if (3, 10) <= sys.version_info[:2] < (3, 12) else 1)' >/dev/null 2>&1; }
 
 find_python() {
   if [ -x ".venv/bin/python" ] && version_ok ".venv/bin/python"; then echo ".venv/bin/python"
@@ -29,7 +29,7 @@ find_python() {
 }
 
 uv_python311() {
-  echo "Python >= 3.11 not found; downloading Python 3.11 with uv ..." >&2
+  echo "Python 3.10/3.11 not found; downloading Python 3.11 with uv ..." >&2
   uv python install 3.11 >&2
   uv python find --managed-python 3.11
 }
@@ -126,9 +126,9 @@ if [ "$MODE" = "check" ]; then
   echo "Python: $PY"; "$PY" --version
   if ! version_ok "$PY"; then
     if command -v uv >/dev/null 2>&1; then
-      echo "Python >= 3.11 is not active. Run ./run.sh setup to install it with uv."
+      echo "Python 3.10/3.11 is not active. Run ./run.sh setup to install 3.11 with uv."
     else
-      echo "Python >= 3.11 is not active and uv is not installed; setup will fall back to Python $(python_version "$PY")."
+      echo "Python 3.10/3.11 is not active and uv is not installed; setup will fall back to Python $(python_version "$PY")."
     fi
   fi
   if deps_ok "$PY"; then echo "Inference dependencies: OK"; else echo "Inference dependencies: MISSING (run ./run.sh setup)"; fi
