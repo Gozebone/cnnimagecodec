@@ -3,5 +3,7 @@ numba==0.58.1
 numpy==1.26.4
 Pillow==10.4.0
 scikit-image==0.22.0
-tensorflow-cpu==2.15.1
+tensorflow-cpu==2.15.1; platform_system != "Windows"
+tensorflow-intel==2.15.1; platform_system == "Windows"
+keras==2.15.0
 h5py==3.11.0
