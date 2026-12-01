@@ -1,0 +1,11 @@
+step,description,value
+1,SSIM common min,0.638128
+2,SSIM common max,0.791966
+3,mean log(bpp) baseline common SSIM,-1.19123980
+4,mean log(bpp) final common SSIM,-1.32044758
+5,mean log ratio (final - baseline),-0.12920777
+6,BD-Rate common SSIM range PCHIP percent,12.12
+7,bpp range lower bound,0.2
+8,bpp range upper bound,0.9
+9,mean log ratio in bpp range,-0.13951216
+10,BD-Rate bpp 0.2-0.9 PCHIP percent,13.02

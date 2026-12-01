@@ -1,0 +1,5 @@
+b,bpp_base,ssim_base,bpp_final,ssim_final,baseline_bpp_at_final_ssim,saving_pct,method
+1,0.1863,0.6380,0.1710,0.6381,0.1863,8.21,PCHIP
+2,0.3842,0.7486,0.3689,0.7568,0.4154,11.19,PCHIP
+3,0.6238,0.7839,0.6211,0.7918,0.8772,29.19,PCHIP
+4,0.8862,0.7920,0.9055,0.7976,N/A,N/A,N/A: final SSIM above baseline max
